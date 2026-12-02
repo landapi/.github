@@ -1,0 +1,27 @@
+name: Test issue state synchronization
+
+on:
+  pull_request:
+    paths:
+      - scripts/sync_issue_state.py
+      - tests/**
+      - .github/workflows/**
+  push:
+    branches: [main]
+    paths:
+      - scripts/sync_issue_state.py
+      - tests/**
+      - .github/workflows/**
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tests -v

@@ -1,0 +1,27 @@
+name: Synchronize issue Workflow and state
+
+on:
+  issues:
+    types: [field_added, field_removed, closed, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Issue number in this repository
+        type: string
+        required: true
+      dry_run:
+        description: Preview without changing the issue
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  synchronize:
+    if: github.repository_owner == 'landapi'
+    uses: landapi/.github/.github/workflows/sync-issue-state.yml@main
+    with:
+      issue_number: ${{ github.event.inputs.issue_number || '' }}
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}

@@ -1,0 +1,53 @@
+name: Reusable issue state synchronization
+
+on:
+  workflow_call:
+    inputs:
+      issue_number:
+        description: Issue number for a manual single-issue reconciliation
+        type: string
+        default: ''
+      dry_run:
+        description: Report the proposed change without writing
+        type: boolean
+        default: false
+      automation_ref:
+        description: Reviewed landapi/.github revision containing the synchronizer
+        type: string
+        default: main
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  synchronize:
+    if: github.repository_owner == 'landapi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: landapi-issue-state-${{ github.repository }}-${{ github.event.issue.number || inputs.issue_number }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the shared automation
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: landapi/.github
+          ref: ${{ inputs.automation_ref }}
+          path: automation
+          persist-credentials: false
+      - name: Verify the synchronizer before using write permissions
+        working-directory: automation
+        run: python3 -B -m unittest discover -s tests -v
+      - name: Synchronize this issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          python3 -B automation/scripts/sync_issue_state.py "${args[@]}"
